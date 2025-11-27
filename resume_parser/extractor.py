@@ -19,13 +19,29 @@ class ResumeExtractor:
         self._extractors = dict(extractors)
 
     def extract(self, text: str) -> ResumeData:
+        """
+        Extract all fields from resume text using configured extractors.
+
+        Args:
+            text: Raw resume text extracted from the file.
+
+        Returns:
+            ResumeData instance with all extracted fields.
+        """
+        if not text:
+            # Return empty ResumeData if no text provided
+            return ResumeData(name="", email="", skills=[])
+
         values: Dict[str, object] = {}
         for field_name, extractor in self._extractors.items():
             values[field_name] = extractor.extract(text)
         # Use dataclass field names to filter out unknown keys.
         valid_keys = set(asdict(ResumeData(name="", email="")).keys())
         filtered = {k: v for k, v in values.items() if k in valid_keys}
-        return ResumeData(**filtered)  # type: ignore[arg-type]
+        # Provide defaults for required fields if not extracted
+        defaults = {"name": "", "email": "", "skills": []}
+        defaults.update(filtered)
+        return ResumeData(**defaults)  # type: ignore[arg-type]
 
 
 

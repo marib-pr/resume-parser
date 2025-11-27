@@ -17,6 +17,20 @@ class PDFParser(FileParser):
     """Concrete parser for PDF resumes."""
 
     def parse(self, file_path: str | Path) -> str:
+        """
+        Parse a PDF file and extract its textual contents.
+
+        Args:
+            file_path: Path to the PDF file.
+
+        Returns:
+            Extracted text from all pages, joined by newlines.
+
+        Raises:
+            RuntimeError: If pdfplumber is not installed.
+            FileNotFoundError: If the file does not exist.
+            ValueError: If the file cannot be parsed as a PDF.
+        """
         try:
             import pdfplumber  # type: ignore[import-not-found]
         except ImportError as exc:
@@ -26,18 +40,38 @@ class PDFParser(FileParser):
             ) from exc
 
         path = Path(file_path)
-        text_parts: list[str] = []
-        with pdfplumber.open(path) as pdf:
-            for page in pdf.pages:
-                page_text = page.extract_text() or ""
-                text_parts.append(page_text)
-        return "\n".join(text_parts)
+        if not path.exists():
+            raise FileNotFoundError(f"PDF file not found: {path}")
+
+        try:
+            text_parts: list[str] = []
+            with pdfplumber.open(path) as pdf:
+                for page in pdf.pages:
+                    page_text = page.extract_text() or ""
+                    text_parts.append(page_text)
+            return "\n".join(text_parts) if text_parts else ""
+        except Exception as exc:
+            raise ValueError(f"Failed to parse PDF file: {path}") from exc
 
 
 class WordParser(FileParser):
     """Concrete parser for Word (`.docx`) resumes."""
 
     def parse(self, file_path: str | Path) -> str:
+        """
+        Parse a Word (.docx) file and extract its textual contents.
+
+        Args:
+            file_path: Path to the .docx file.
+
+        Returns:
+            Extracted text from all paragraphs, joined by newlines.
+
+        Raises:
+            RuntimeError: If python-docx is not installed.
+            FileNotFoundError: If the file does not exist.
+            ValueError: If the file cannot be parsed as a Word document.
+        """
         try:
             import docx  # type: ignore[import-not-found]
         except ImportError as exc:
@@ -47,9 +81,15 @@ class WordParser(FileParser):
             ) from exc
 
         path = Path(file_path)
-        document = docx.Document(path)
-        paragraphs = [p.text for p in document.paragraphs if p.text]
-        return "\n".join(paragraphs)
+        if not path.exists():
+            raise FileNotFoundError(f"Word file not found: {path}")
+
+        try:
+            document = docx.Document(path)
+            paragraphs = [p.text for p in document.paragraphs if p.text]
+            return "\n".join(paragraphs) if paragraphs else ""
+        except Exception as exc:
+            raise ValueError(f"Failed to parse Word file: {path}") from exc
 
 
 class TextNormalizer(Protocol):

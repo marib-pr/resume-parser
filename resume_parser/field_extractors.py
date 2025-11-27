@@ -21,9 +21,27 @@ class LanguageModelClient(Protocol):
 
 
 class NameExtractor(FieldExtractor):
-    """Simple heuristic-based name extractor."""
+    """
+    Simple heuristic-based name extractor.
+
+    Uses a naive heuristic: assumes the first non-empty line that contains
+    a space and no '@' symbol is likely the candidate's name. This works
+    for most standard resume formats where the name appears at the top.
+    """
 
     def extract(self, text: str) -> str:
+        """
+        Extract the candidate's name from resume text.
+
+        Args:
+            text: Raw resume text.
+
+        Returns:
+            Extracted name string, or empty string if not found.
+        """
+        if not text or not text.strip():
+            return ""
+
         # Very naive: assume the first non-empty line that contains a space
         # and no '@' is the candidate name line.
         for line in text.splitlines():
@@ -38,24 +56,62 @@ class NameExtractor(FieldExtractor):
 
 
 class EmailExtractor(FieldExtractor):
-    """Regex-based email extractor."""
+    """
+    Regex-based email extractor.
+
+    Uses a standard email regex pattern to find the first valid email address
+    in the resume text. Returns the first match found.
+    """
 
     EMAIL_REGEX = re.compile(
         r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", re.IGNORECASE
     )
 
     def extract(self, text: str) -> str:
+        """
+        Extract the first email address from resume text.
+
+        Args:
+            text: Raw resume text.
+
+        Returns:
+            Extracted email string, or empty string if not found.
+        """
+        if not text:
+            return ""
         match = self.EMAIL_REGEX.search(text)
         return match.group(0) if match else ""
 
 
 class RegexSkillsExtractor(FieldExtractor):
-    """Rule-based skills extractor using a predefined skills vocabulary."""
+    """
+    Rule-based skills extractor using a predefined skills vocabulary.
+
+    Matches skills from a provided vocabulary against the resume text using
+    case-insensitive substring matching. Returns a sorted, deduplicated list.
+    """
 
     def __init__(self, known_skills: Iterable[str]) -> None:
+        """
+        Initialize the extractor with a skills vocabulary.
+
+        Args:
+            known_skills: Iterable of skill names to search for in resumes.
+        """
         self._skills = {s.lower(): s for s in known_skills}
 
     def extract(self, text: str) -> List[str]:
+        """
+        Extract skills from resume text by matching against the vocabulary.
+
+        Args:
+            text: Raw resume text.
+
+        Returns:
+            Sorted list of matched skills (using original casing from vocabulary).
+        """
+        if not text:
+            return []
         text_lower = text.lower()
         found: List[str] = []
         for key, original in self._skills.items():
@@ -80,6 +136,22 @@ class LLMSkillsExtractor(FieldExtractor):
         self._skills: Dict[str, str] = {s.lower(): s for s in skill_list}
 
     def extract(self, text: str) -> List[str]:
+        """
+        Extract skills using an LLM, with regex fallback for robustness.
+
+        Prompts the LLM to extract skills from the resume text, constrained
+        to the provided vocabulary. If LLM parsing fails, falls back to
+        rule-based regex matching.
+
+        Args:
+            text: Raw resume text.
+
+        Returns:
+            Sorted list of matched skills from the vocabulary.
+        """
+        if not text:
+            return []
+
         vocabulary = ", ".join(sorted(self._skills.values()))
         prompt = (
             "You are a resume parser.\n"
