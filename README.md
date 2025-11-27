@@ -103,11 +103,36 @@ result = framework.parse_resume("resume.pdf")
 
 ### Running Tests
 
+#### Unit Tests
+
 ```bash
 pytest
 ```
 
 **Test Coverage:** 29 tests covering happy paths, edge cases, and error scenarios.
+
+#### Testing with Sample Resumes
+
+Test the framework with actual resume files in the `test_resumes/` folder:
+
+```bash
+python test_resumes.py
+```
+
+This script will:
+- Parse all PDF and Word resumes in `test_resumes/`
+- Extract name, email, and skills
+- Display results in a readable format
+
+**Example output:**
+```
+Testing: resume.pdf
+✅ Parsing successful!
+📋 Extracted Data:
+   Name:   John Smith
+   Email:  john.smith@example.com
+   Skills: ['Python', 'Machine Learning', 'LLM']
+```
 
 ### Project Structure
 
